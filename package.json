@@ -1,0 +1,22 @@
+{
+  "name": "number-generator",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first random group picker built with Vite and Preact.",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "preact": "^11.2.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "vite": "^8.4.0"
+  }
+}

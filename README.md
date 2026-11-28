@@ -1,55 +1,122 @@
-# Group Manager
+# Number Draw
 
-This is a JavaScript application that allows you to manage groups using an IndexedDB database. It provides functionalities for creating groups, shuffling numbers, revealing the next number in a group, resetting a group, removing a group, and resetting the entire system.
+A local-first random group picker built with **Vite + Preact**. One group owns
+the stage at a time: reveal the next number, keep its history visible, and use
+the Groups drawer to switch sets. Groups are stored in IndexedDB — there are no
+accounts, network requests, or tracking.
 
-## Prerequisites
+## Features
 
-To run this application, make sure you have the following:
+- A single large draw stage with the current number, progress, and history.
+- A Groups drawer for selecting the active group, creating new groups, deleting
+  groups, and resetting all data.
+- Dark and light themes, persisted in `localStorage`.
+- Create groups with a unique name and 1–999 numbers.
+- Fisher–Yates shuffle using `crypto.getRandomValues` when available.
+- Reveal numbers one at a time and shuffle/restart when a group is complete.
+- Responsive layout, keyboard-accessible controls, native dialogs, and
+  live-region feedback.
+- No third-party runtime scripts or CDN dependencies.
 
-- A modern web browser that supports IndexedDB.
-- jQuery library (included in the project).
+## Requirements
 
-## Getting Started
+- Node.js `^20.19.0` or `>=22.12.0`
+- npm
 
-1. Clone the repository:
+## Development
 
- ```shell
-   git clone <repository-url>
+```sh
+npm install
+npm run dev
 ```
 
-Open the project in your preferred code editor.
+Vite is configured to listen on `0.0.0.0:5173`:
 
-Open the `index.html` file in a web browser.
+- Local: <http://localhost:5173/>
+- Network: `http://<your-lan-ip>:5173/`
 
-## Usage
+Production build and preview:
 
-### Create a Group:
-Enter a name for the group.
-Enter the number of elements to be shuffled in the group.
-Click the "Create Group" button.
+```sh
+npm run build
+npm run preview
+```
 
-### View Groups:
-The created groups will be displayed in the "Groups" section.
-Each group will show the group name, total count, and options to reveal the next number or reset the group.
+The build output is written to `dist/`.
 
-### Reveal Next Number:
-Click the "Next" button for a group to reveal the next number in the sequence.
-The previously used numbers will be displayed, and the next number will be updated.
+## Deployment
 
-### Reset Group:
-Click the "Reset" button for a group to reset it.
-The group will be shuffled again, and the next number will be set to the beginning.
+GitHub Pages is deployed from the `master` branch by
+`.github/workflows/deploy.yml`. On every push to `master`, the workflow runs
+`npm ci`, builds the app, and publishes `dist/` with GitHub Pages.
 
-### Remove Group:
-Click the delete button (trash can icon) for a group to remove it from the database.
+Because this repository has a build step, GitHub Pages must use
+**Settings → Pages → Build and deployment → Source: GitHub Actions**. The old
+“deploy from the master branch root” mode cannot serve Vite's source files.
 
-### System Reset:
-Click the "System Reset" button to delete all groups and reset the system.
-This action is irreversible.
+The production base path defaults to `/number-generator/`, matching the project
+site URL. For a custom domain or root deployment, override it:
 
-## Contributing
-Contributions are welcome! If you find any issues or have suggestions for improvements, please create an issue or submit a pull request.
+```sh
+VITE_BASE_PATH=/ npm run build
+```
+
+## Data and storage
+
+Groups live in the IndexedDB database `School_Groups`, object store `Groups`,
+with `name` as the key. Each record is:
+
+```js
+{
+  name: "Team standup",
+  count: [7, 2, 19, ...], // shuffled 1..n sequence
+  next: 3                  // number of entries already revealed
+}
+```
+
+`next` is a reveal cursor, not the next number itself. “Reset all data” closes
+the current database connection, deletes the database, and reloads the page.
+Use a private window or clear site data to test a fresh install.
+
+Interface preferences are stored separately in `localStorage`:
+
+- `numberdraw:theme` — `dark` or `light`
+- `numberdraw:selected-group` — the group shown on the draw stage
+
+Only one group is displayed at a time. If the selected group is deleted, the
+next group in the drawer becomes active.
+
+## Security notes
+
+- The production build injects a strict CSP via `vite.config.js`:
+  `default-src 'none'`, `script-src 'self'`, `style-src 'self'`,
+  `connect-src 'none'`, and no inline scripts or styles. The dev server omits
+  the CSP because Vite's HMR client needs inline styles and a websocket.
+- User-provided text is rendered through Preact/JSX, never
+  `dangerouslySetInnerHTML`, `innerHTML`, or `eval`.
+- Group names are limited to 60 characters, counts are limited to 1–999, and
+  uniqueness is enforced with IndexedDB `add()` plus a case-insensitive check.
+- The app makes no network requests and has no third-party runtime dependencies
+  beyond Preact.
+- GitHub Pages cannot send custom response headers, so the meta CSP is the
+  enforceable layer there. If you move to header-capable hosting, send the same
+  policy as a header and add `frame-ancestors 'none'`.
+
+## Project layout
+
+```text
+index.html                 Vite entry
+src/main.jsx               Preact mount point
+src/app.jsx                Draw stage, drawer, theme, and actions
+src/db.js                  IndexedDB access and transactions
+src/groups.js              Validation, normalization, formatting helpers
+src/random.js              Crypto-backed shuffle
+src/style.css              Theme variables, draw stage, drawer, responsive UI
+vite.config.js             Preact plugin, production base path, CSP injection
+.github/workflows/deploy.yml
+public/favicon.png         Copied to the build as-is
+```
 
 ## License
-This project is licensed under the MIT License.
-Feel free to modify the content according to your needs, such as updating the repository URL, adding a license file, or providing additional instructions.
+
+MIT
