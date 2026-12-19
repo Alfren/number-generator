@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Local-first random group picker built with Vite and Preact.",
+  "overrides": {
+    "css-what": "^8.1.0"
+  },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
